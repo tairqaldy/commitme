@@ -8,78 +8,54 @@
 
 ## Overview
 
-**CommitMe** is a lightweight, local-first CLI tool that automatically generates high-quality commit messages from your git changes using a small, local LLM. Unlike other tools, CommitMe analyzes git history and context to understand the **reasoning** behind changes.
+**CommitMe** is a lightweight, local-first CLI tool that automatically generates high-quality commit messages from your git changes using a fine-tuned local LLM. Unlike other tools, CommitMe analyzes git history and context to understand the **reasoning** behind changes.
 
 **Key Differentiator**: While tools like aicommits only describe what changed, CommitMe explains **why** the changes were made by analyzing git history, related commits, and project patterns.
 
-## Problem We're Solving
+## Quick Start
 
-- **Time Waste**: Developers spend ~10 minutes crafting commit messages
-- **Inconsistency**: Commit messages vary in quality and format
-- **Context Switching**: Breaking flow to write commit messages
-- **Standards**: Hard to maintain Conventional Commits or other conventions
-- **The "Why" Problem**: Existing AI tools only describe "what" changed, not "why"
-
-> *"I mean please don't use AI to generate commit messages because it will only tell you what changed without saying why. Or worse, it'll guess or make the reason up."* - Reddit User Feedback
-
-## Solution - Why CommitMe Wins
-
-### vs. aicommits & Other Cloud Tools
-
-- ✅ **100% Local**: No API keys, no cloud, no data leaves your machine
-- ✅ **Zero Cost**: Free forever, no API usage limits
-- ✅ **Privacy First**: Your code never leaves your machine
-- ✅ **Context-Aware**: Analyzes git history to understand "why"
-- ✅ **"Why" Focus**: Explains reasoning, not just what changed
-
-### Core Features
-
-- ✅ Generates messages in <5 seconds
-- ✅ Works entirely offline (no API calls)
-- ✅ Supports Conventional Commits format
-- ✅ Easy installation (`pip install commitme`)
-- ✅ Cross-platform (Windows, macOS, Linux)
-- ✅ **Understands project context and patterns**
-
-## Project Status
-
-🚧 **Planning Phase** - PRD and architecture defined
-
-### Documentation
-
-- **[PRD.md](./PRD.md)** - Complete Product Requirements Document
-- **[MODEL_EVALUATION.md](./MODEL_EVALUATION.md)** - LLM model selection and evaluation
-- **[PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md)** - Technical architecture and structure
-
-## Quick Start (Planned)
+### Installation
 
 ```bash
-# Install
-pip install commitme
+# Clone the repository
+git clone https://github.com/yourusername/commitme.git
+cd commitme
 
+# Install dependencies
+pip install -r requirements.txt
+
+# Fine-tune the model (first time setup)
+python scripts/prepare_finetuning_data.py
+python scripts/finetune_phi3.py
+
+# Install the package
+pip install -e .
+```
+
+### Usage
+
+```bash
 # Generate message for staged changes (with context)
-commitme
+commitme generate
 
 # Generate for time range
-commitme --since "2 hours ago"
+commitme generate --since "2 hours ago"
 
 # Use more context (analyze last 5 commits for "why")
-commitme --context-depth 5
+commitme generate --context-depth 5
 
 # Preview before applying
-commitme --preview
+commitme generate --preview
 ```
 
 ### Example Output
 
 **aicommits (typical output):**
-
 ```
 fix: update authentication logic
 ```
 
 **CommitMe (context-aware output):**
-
 ```
 fix(auth): prevent null pointer in token validation
 
@@ -88,32 +64,32 @@ from expired sessions. This fix adds null checks to prevent crashes when
 validating expired tokens.
 ```
 
-## Technology Choices
+## Fine-Tuning
 
-### Why Python?
+CommitMe uses a fine-tuned Phi-3 Mini 1.3B model trained on the [commitpackmeta dataset](https://huggingface.co/datasets/bigcode/commitpackmeta) (76.7M commits).
 
-- ✅ Excellent git libraries (`GitPython`)
-- ✅ Strong LLM ecosystem (`llama.cpp`, `transformers`)
-- ✅ Easy CLI creation (`typer`)
-- ✅ Simple distribution (`pip`)
-- ✅ Cross-platform support
+### Prepare Data
 
-### Recommended LLM Models
+```bash
+python scripts/prepare_finetuning_data.py \
+    --dataset bigcode/commitpackmeta \
+    --output-dir data/finetuning \
+    --max-samples 100000
+```
 
-1. **Phi-3 Mini 1.3B** (Primary candidate)
+### Fine-Tune Model
 
-   - MIT license
-   - Excellent code understanding
-   - ~1GB quantized
-2. **Llama 3.2 1B** (Alternative)
+```bash
+python scripts/finetune_phi3.py \
+    --model-name microsoft/Phi-3-mini-4k-instruct \
+    --train-file data/finetuning/train.jsonl \
+    --val-file data/finetuning/val.jsonl \
+    --output-dir models/phi3-commitme \
+    --batch-size 4 \
+    --num-epochs 3
+```
 
-   - Great instruction following
-   - ~1.2GB quantized
-   - Meta license
-
-See [MODEL_EVALUATION.md](./MODEL_EVALUATION.md) for detailed comparison.
-
-## Architecture - Context-Aware Design
+## Architecture
 
 ```
 CLI Interface (commitme)
@@ -129,7 +105,8 @@ Context Enricher ⭐
     ├─ Pattern recognition
     └─ Build enriched prompt
     ↓
-LLM Engine (Local)
+Fine-Tuned LLM Engine (Local)
+    ├─ Phi-3 Mini 1.3B (fine-tuned)
     ├─ "Why-aware" prompts
     └─ Inference with context
     ↓
@@ -140,72 +117,64 @@ Message Formatter
 Output Handler
 ```
 
-**Key Difference**: Other tools only see the current diff. CommitMe analyzes git history to understand context and reasoning.
-
-## Features (Planned)
+## Features
 
 ### MVP (v1.0)
 
-- [X] PRD and architecture design
-- [X] Competitive analysis and differentiation strategy
-- [ ] Context-aware git history analysis ⭐
-- [ ] "Why-aware" prompt engineering ⭐
-- [ ] Git diff analysis with context
-- [ ] Local LLM integration
-- [ ] Conventional Commits support
-- [ ] CLI interface
+- [x] Project structure and dependencies
+- [x] Fine-tuning pipeline for Phi-3 Mini
+- [x] Context-aware git history analysis ⭐
+- [x] "Why-aware" prompt engineering ⭐
+- [x] Git diff analysis with context
+- [x] Local LLM integration
+- [x] Conventional Commits support
+- [x] CLI interface
 - [ ] Model auto-download
-
-### Future (v2.0+)
-
-- [ ] Interactive mode with multiple suggestions
-- [ ] Learning from user edits
-- [ ] Git hook integration
-- [ ] Custom templates
-- [ ] Team model fine-tuning
-
-## Development Roadmap
-
-1. **Phase 1: Model Evaluation** ⏳
-
-   - Test 2-3 candidate models
-   - Evaluate quality and speed
-   - Select best model
-2. **Phase 2: Core Implementation** 📝
-
-   - Git diff extraction
-   - LLM integration
-   - Message generation
-   - CLI interface
-3. **Phase 3: Polish & Distribution** 🚀
-
-   - Testing and refinement
-   - Documentation
-   - PyPI packaging
-   - User feedback
-
-## Contributing
-
-This project is in early planning. Contributions welcome once we move to implementation!
-
-## License
-
-TBD (likely MIT)
-
----
-
-**Status**: Planning complete with competitive differentiation strategy 🎯
+- [ ] GGUF conversion for llama.cpp
 
 ## Competitive Advantage
 
-| Feature                       | aicommits | Ollama Solutions | **CommitMe**             |
-| ----------------------------- | --------- | ---------------- | ------------------------------ |
-| **Local Processing**    | ❌        | ✅               | ✅                             |
-| **No API Keys**         | ❌        | ✅               | ✅                             |
-| **Explains "Why"**      | ❌        | ❌               | ✅**KEY DIFFERENTIATOR** |
-| **Git History Context** | ❌        | ❌               | ✅                             |
-| **Zero Cost**           | ❌        | ✅               | ✅                             |
-| **Easy Installation**   | ✅        | ❌               | ✅                             |
-| **Privacy**             | ❌        | ✅               | ✅                             |
+| Feature | aicommits | Ollama Solutions | **CommitMe** |
+|---------|-----------|------------------|--------------|
+| **Local Processing** | ❌ | ✅ | ✅ |
+| **No API Keys** | ❌ | ✅ | ✅ |
+| **Explains "Why"** | ❌ | ❌ | ✅ **KEY DIFFERENTIATOR** |
+| **Git History Context** | ❌ | ❌ | ✅ |
+| **Zero Cost** | ❌ | ✅ | ✅ |
+| **Easy Installation** | ✅ | ❌ | ✅ |
+| **Fine-Tuned for Commits** | ❌ | ❌ | ✅ |
 
-**Ready to win users by solving the exact problem Reddit users complained about!** 🚀
+## Development
+
+### Project Structure
+
+```
+commitme/
+├── commitme/              # Main package
+│   ├── cli.py            # CLI interface
+│   ├── git_analyzer.py   # Git diff extraction
+│   ├── context_analyzer.py # ⭐ Context analysis (KEY DIFFERENTIATOR)
+│   ├── model_manager.py  # Model management
+│   ├── prompt_engineer.py # "Why-aware" prompts
+│   ├── message_generator.py # LLM inference
+│   └── config.py          # Configuration
+├── scripts/               # Utility scripts
+│   ├── prepare_finetuning_data.py
+│   ├── finetune_phi3.py
+│   └── convert_to_gguf.py
+└── tests/                 # Test suite
+```
+
+### Running Tests
+
+```bash
+pytest tests/
+```
+
+## License
+
+MIT
+
+---
+
+**Status**: 🚀 Ready for fine-tuning and testing!
